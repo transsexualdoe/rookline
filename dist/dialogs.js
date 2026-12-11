@@ -1,0 +1,28 @@
+import {parseGames} from './chess.js';
+import {RATING_RULES} from './ratings.js';
+import {loadEnginePackage,DEFAULT_ENGINE_NAME} from './engine.js';
+import {esc,icon,ratingBadge} from './ui.js';
+export function setupDialogs({onImport,onSample,getSettings,onSettings}){
+  const modal=document.getElementById('modal'),root=document.getElementById('dialog-content'),q=s=>root.querySelector(s);
+  function open(title,body){root.innerHTML='<div class="modal-head"><h2 id="modal-title">'+esc(title)+'</h2><button class="close" aria-label="Close dialog">'+icon('x')+'</button></div><div class="modal-body">'+body+'<p class="dialog-error" role="alert"></p></div>';modal.setAttribute('aria-labelledby','modal-title');q('.close').onclick=()=>modal.close();if(!modal.open)modal.showModal()}
+  function error(e){q('.dialog-error').textContent=e.message||String(e)}
+  function take(g,all){modal.close();onImport(g,all)}
+  function choose(games){open('Choose a game','<p>'+games.length+' games in this PGN</p><div class="choice-list">'+games.map((g,i)=>'<button data-game="'+i+'">'+esc((g.headers.White||'White')+' vs. '+(g.headers.Black||'Black'))+'<small>'+esc([g.headers.Event,g.headers.Result].filter(Boolean).join(' · '))+'</small></button>').join('')+'</div>');root.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>take(games[b.dataset.game],games))}
+  function parse(text){try{const games=parseGames(text);if(!games.some(g=>g.moves.length))throw Error('This PGN contains no moves. Include the game moves and try again.');if(games.length>1)choose(games);else take(games[0],games)}catch(e){error(e)}}
+  function openImport(existing){
+    if(existing?.length){choose(existing);return}
+    open('Import a game','<input type="file" id="pgn-file" accept=".pgn" hidden><button class="drop">'+icon('upload')+'Choose or drop a .pgn file</button><label class="field" for="pgn-input">Or paste PGN text</label><textarea id="pgn-input" placeholder="1. e4 e5 2. Nf3 Nc6 …" spellcheck="false"></textarea><div class="modal-actions"><button class="inline" id="open-sample">Open sample game</button><button class="primary" id="load">Import game</button></div>');
+    const file=q('#pgn-file'),drop=q('.drop');async function read(f){if(!f)return;if(!/\.pgn$/i.test(f.name)){error('Choose a file with the .pgn extension.');return}try{parse(await f.text())}catch(e){error(e)}}
+    drop.onclick=()=>file.click();file.onchange=()=>read(file.files[0]);drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};drop.ondragleave=()=>drop.classList.remove('over');drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');read(e.dataTransfer.files[0])};q('#load').onclick=()=>parse(q('textarea').value);q('#open-sample').onclick=()=>{modal.close();onSample()};
+  }
+  function openSettings(){
+    const initial=getSettings();let engine=initial.engine;
+    open('Engine settings','<label class="field" for="depth">Analysis depth</label><select id="depth">'+Array.from({length:22},(_,i)=>'<option value="'+(i+1)+'" '+(initial.depth===i+1?'selected':'')+'>Depth '+(i+1)+'</option>').join('')+'</select><p class="field-note">Higher depths search further and take longer.</p><div class="field-title">Active engine</div><div class="check-line">'+icon('activity')+'<span id="current-engine"></span></div><button id="builtin" class="inline">Use bundled Stockfish</button><label class="field" for="custom-files">Custom UCI engine</label><p class="field-note">Choose a standalone JavaScript UCI worker (.js), or a single-thread Stockfish.js package with matching .js and .wasm filenames. Select both files together. Native executables, ZIP archives and bare WASM are unsupported.</p><input type="file" id="custom-files" multiple style="max-width:100%;margin-top:12px"><div class="modal-actions"><span class="quiet">Runs on this device</span><button class="primary" id="save">Save settings</button></div>');
+    const status=q('#current-engine'),save=q('#save'),reset=q('#builtin'),input=q('#custom-files'),err=q('.dialog-error');function label(){status.textContent=engine?.name||DEFAULT_ENGINE_NAME;reset.hidden=!engine}label();reset.onclick=()=>{engine=null;input.value='';err.textContent='';label()};
+    input.onchange=async()=>{if(!input.files.length)return;save.disabled=true;input.disabled=true;reset.disabled=true;status.textContent='Checking UCI compatibility…';err.textContent='';try{engine=await loadEnginePackage(input.files)}catch(e){err.textContent=e.message}finally{label();save.disabled=false;input.disabled=false;reset.disabled=false}};
+    save.onclick=()=>{onSettings({depth:Number(q('#depth').value),engine});modal.close()};
+  }
+  function openGuide(){open('Rating guide','<p>Rookline ratings are independent estimates and may differ from Chess.com’s. Each move is judged from the perspective of the player who made it.</p><ul class="rules">'+RATING_RULES.map(r=>'<li>'+ratingBadge(r)+'<p>'+esc(r.description)+'</p></li>').join('')+'</ul><p class="guide-note">The board and chart show White’s evaluation. One pawn equals 100 centipawns. M indicates forced mate at the searched depth.</p>')}
+  function choosePromotion(moves){return new Promise(resolve=>{open('Promote pawn','<div class="choice-list">'+moves.map((m,i)=>'<button data-promotion="'+i+'">'+({q:'Queen',r:'Rook',b:'Bishop',n:'Knight'}[m.promotion])+'</button>').join('')+'</div>');let choice=null;modal.addEventListener('close',()=>resolve(choice),{once:true});root.querySelectorAll('[data-promotion]').forEach(b=>b.onclick=()=>{choice=moves[b.dataset.promotion];modal.close()})})}
+  return {openImport,openSettings,openGuide,choosePromotion};
+}
