@@ -4,7 +4,7 @@ A private, browser-local chess review studio. The bundled single-thread Stockfis
 
 ## Run locally
 
-From the chess-review folder, run `node serve.mjs` with Node.js 22 or newer and open [Rookline](http://127.0.0.1:4173). No package installation is required. Any static HTTP server can also serve the contents of `dist` with JavaScript and WebAssembly MIME types.
+From the repository folder, run `node serve.mjs` with Node.js 22 or newer and open [Rookline](http://127.0.0.1:4173). No package installation is required. Any static HTTP server can also serve the contents of `dist` with JavaScript and WebAssembly MIME types.
 
 ## Review a game
 
