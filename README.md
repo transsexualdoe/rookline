@@ -23,3 +23,7 @@ Choose a standalone classic JavaScript UCI text worker, or a single-thread Stock
 [Classification rules](RATINGS.md) document forced moves, mate scores, centipawn loss and the sacrifice test. The on-screen guide explains each label. Scores in the chart favor White when positive. Move explanations report the mover’s perspective. Ratings depend on the engine and depth.
 
 Run `node tests/review.mjs` for chess and rating checks. The browser-ready engine is Stockfish.js 19.0.1 from [nmrugg/stockfish.js](https://github.com/nmrugg/stockfish.js/tree/v19.0.1), distributed under [GPLv3](dist/vendor/stockfish/Copying.txt). [chess.js](https://github.com/jhlywa/chess.js) is distributed under its [BSD license](dist/vendor/chessjs/LICENSE).
+
+## License
+
+Rookline is under the [PolyForm Noncommercial License 1.0.0](LICENSE). The files in `dist/vendor` are not: Stockfish.js and chess.js keep their own licenses, linked above.
